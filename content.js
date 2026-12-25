@@ -12,9 +12,14 @@ class ReelsController {
         this.isDragging = false;
         this.volume = 1;
         this.lastNonZeroVolume = 1;
+        this.isMuted = false;
         this.isVolumeDragging = false;
         this.isVolumeHovered = false;
         this.volumeWheelTimeout = null;
+        this.isApplyingAudio = false;
+        this.isSyncingNativeMute = false;
+        this.lastUserAudioActionAt = 0;
+        this.audioSyncAttempts = new WeakMap();
         this.isDownloadHovered = false;
         this.isDownloadMenuOpen = false;
         
@@ -43,6 +48,7 @@ class ReelsController {
         const data = await chrome.storage.local.get([
             "instagramReelsPlaybackSpeed",
             "instagramReelsVolume",
+            "instagramReelsMuted",
             "instagramBlockNavigation",
             "instagramNavHideCompletely",
             "instagramBlockedNavItems"
@@ -52,6 +58,11 @@ class ReelsController {
         if (typeof data.instagramReelsVolume === 'number' && isFinite(data.instagramReelsVolume)) {
             this.volume = Math.max(0, Math.min(1, data.instagramReelsVolume));
             if (this.volume > 0) this.lastNonZeroVolume = this.volume;
+        }
+        if (typeof data.instagramReelsMuted === 'boolean') {
+            this.isMuted = data.instagramReelsMuted;
+        } else {
+            this.isMuted = this.volume === 0;
         }
         this.blockNav = data.instagramBlockNavigation !== undefined ? data.instagramBlockNavigation : true;
         this.navHideCompletely = data.instagramNavHideCompletely || false;
@@ -82,16 +93,21 @@ class ReelsController {
                 }
             }
 
-            if (changes.instagramReelsVolume !== undefined) {
-                const newVol = changes.instagramReelsVolume.newValue;
-                if (typeof newVol === 'number' && isFinite(newVol)) {
-                    this.volume = Math.max(0, Math.min(1, newVol));
-                    if (this.volume > 0) this.lastNonZeroVolume = this.volume;
-                    if (this.activeVideo) {
-                        this.activeVideo.volume = this.volume;
+            if (changes.instagramReelsVolume !== undefined || changes.instagramReelsMuted !== undefined) {
+                if (changes.instagramReelsVolume !== undefined) {
+                    const newVol = changes.instagramReelsVolume.newValue;
+                    if (typeof newVol === 'number' && isFinite(newVol)) {
+                        this.volume = Math.max(0, Math.min(1, newVol));
+                        if (this.volume > 0) this.lastNonZeroVolume = this.volume;
                     }
-                    this.updateVolumeUI();
                 }
+                if (changes.instagramReelsMuted !== undefined) {
+                    this.isMuted = !!changes.instagramReelsMuted.newValue;
+                }
+                if (this.activeVideo) {
+                    this.applyAudioToVideo(this.activeVideo, { syncNative: false });
+                }
+                this.updateVolumeUI();
             }
 
             if (changes.instagramBlockNavigation !== undefined) {
@@ -113,6 +129,7 @@ class ReelsController {
         });
 
         this.createUI();
+        this.setupAudioSyncListeners();
         this.setupNavBlockerListeners();
         this.startObserver();
         this.startPeriodicCheck();
@@ -563,12 +580,15 @@ class ReelsController {
         this.activeVideo = video;
         
         video.playbackRate = this.playbackSpeed;
-        video.volume = this.volume;
+        this.applyAudioToVideo(video, { syncNative: true });
         
         if (!this.initializedVideos.has(video)) {
             this.initializedVideos.add(video);
             
-            video.addEventListener('loadedmetadata', () => this.updateTimeUI());
+            video.addEventListener('loadedmetadata', () => {
+                this.updateTimeUI();
+                this.applyAudioToVideo(video, { syncNative: false });
+            });
             video.addEventListener('durationchange', () => this.updateTimeUI());
             video.addEventListener('timeupdate', () => this.updateTimeUI());
             video.addEventListener('ratechange', () => {
@@ -578,10 +598,11 @@ class ReelsController {
             });
             video.addEventListener('play', () => {
                 video.playbackRate = this.playbackSpeed;
+                this.applyAudioToVideo(video, { syncNative: true });
                 this.updateTimeUI();
             });
             video.addEventListener('pause', () => this.updateTimeUI());
-            video.addEventListener('volumechange', () => this.updateVolumeUI());
+            video.addEventListener('volumechange', () => this.handleVideoVolumeChange(video));
         }
         
         this.ui.style.display = 'flex';
@@ -746,12 +767,20 @@ class ReelsController {
 
                 if (this.activeVideo.muted || this.activeVideo.volume === 0) {
                     const restore = this.lastNonZeroVolume > 0 ? this.lastNonZeroVolume : 0.5;
-                    this.setVolume(restore, { unmute: true, persist: true });
+                    this.setVolume(restore, { unmute: true, persist: true, syncNative: true });
                 } else {
                     if (this.activeVideo.volume > 0) {
                         this.lastNonZeroVolume = this.activeVideo.volume;
                     }
-                    this.activeVideo.muted = true;
+                    this.isMuted = true;
+                    this.isApplyingAudio = true;
+                    try {
+                        this.activeVideo.muted = true;
+                    } finally {
+                        this.isApplyingAudio = false;
+                    }
+                    this.syncNativeMuteButton(this.activeVideo, true);
+                    this.persistVolume();
                     this.updateVolumeUI();
                 }
                 this.resetFadeTimeout();
@@ -770,12 +799,12 @@ class ReelsController {
         });
 
         if (volumeBar) {
-            const updateVolumeFromPointer = (e, persist = false) => {
+            const updateVolumeFromPointer = (e, persist = false, syncNative = false) => {
                 const rect = volumeBar.getBoundingClientRect();
                 if (rect.width <= 0) return;
                 const x = e.clientX - rect.left;
                 const percentage = Math.max(0, Math.min(1, x / rect.width));
-                this.setVolume(percentage, { persist });
+                this.setVolume(percentage, { persist, syncNative });
             };
 
             volumeBar.addEventListener('pointerdown', (e) => {
@@ -784,7 +813,7 @@ class ReelsController {
                 this.isVolumeDragging = true;
                 if (volumeControl) volumeControl.classList.add('open');
                 volumeBar.setPointerCapture(e.pointerId);
-                updateVolumeFromPointer(e, false);
+                updateVolumeFromPointer(e, false, false);
                 this.resetFadeTimeout();
             });
 
@@ -792,7 +821,7 @@ class ReelsController {
                 if (this.isVolumeDragging) {
                     e.preventDefault();
                     e.stopPropagation();
-                    updateVolumeFromPointer(e, false);
+                    updateVolumeFromPointer(e, false, false);
                     this.resetFadeTimeout();
                 }
             });
@@ -806,6 +835,9 @@ class ReelsController {
                         volumeBar.releasePointerCapture(e.pointerId);
                     }
                     this.persistVolume();
+                    if (this.activeVideo) {
+                        this.syncNativeMuteButton(this.activeVideo, this.activeVideo.muted);
+                    }
                     if (!this.isVolumeHovered && volumeControl) {
                         volumeControl.classList.remove('open');
                     }
@@ -968,26 +1000,218 @@ class ReelsController {
         });
     }
     
+    hasUserActivation() {
+        if (navigator.userActivation) {
+            return !!navigator.userActivation.hasBeenActive;
+        }
+        return true;
+    }
+
+    getNativeMuteState(btn) {
+        if (!btn || !(btn instanceof Element)) return null;
+
+        const labels = [];
+        // Instagram often places the live state ("Audio is muted" / "Audio is playing") on the inner SVG or title
+        btn.querySelectorAll('svg[aria-label], title').forEach(el => {
+            const val = el.tagName.toLowerCase() === 'title' ? el.textContent : el.getAttribute('aria-label');
+            if (val) labels.push(val.trim().toLowerCase());
+        });
+        const btnLabel = (btn.getAttribute('aria-label') || '').trim().toLowerCase();
+        if (btnLabel) labels.push(btnLabel);
+
+        for (const label of labels) {
+            if (/audio is muted|sound is muted|unmute|\bmuted\b/.test(label)) return true;
+            if (/audio is playing|audio is unmuted|sound is on|\bmute\b/.test(label)) return false;
+        }
+        return null;
+    }
+
+    isNativeMuteButtonElement(el) {
+        if (!el || !(el instanceof Element)) return false;
+        if (el.closest('.ig-reels-controller')) return false;
+        const btn = el.closest('button, [role="button"]');
+        if (!btn) return false;
+        const state = this.getNativeMuteState(btn);
+        if (state !== null) return true;
+        const btnLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
+        return btnLabel.includes('toggle audio') || btnLabel.includes('audio');
+    }
+
+    findNativeMuteButton(video) {
+        if (!video) return null;
+        let node = video.parentElement;
+
+        for (let i = 0; i < 8 && node && node !== document.body; i++) {
+            if (node.querySelectorAll('video').length > 1) break;
+
+            const buttons = node.querySelectorAll('button, [role="button"]');
+            for (const btn of buttons) {
+                if (btn.closest('.ig-reels-controller')) continue;
+                const state = this.getNativeMuteState(btn);
+                if (state !== null) return btn;
+            }
+            node = node.parentElement;
+        }
+        return null;
+    }
+
+    syncNativeMuteButton(video, targetMuted) {
+        if (!video || this.isSyncingNativeMute) return false;
+        const nativeBtn = this.findNativeMuteButton(video);
+        if (!nativeBtn) return false;
+
+        const nativeMuted = this.getNativeMuteState(nativeBtn);
+        if (nativeMuted === null || nativeMuted === targetMuted) return false;
+
+        this.isSyncingNativeMute = true;
+        try {
+            nativeBtn.click();
+            // Ensure the actual video state matches targetMuted even if React updates asynchronously
+            this.isApplyingAudio = true;
+            try {
+                video.muted = targetMuted;
+                if (!targetMuted && this.volume > 0) {
+                    video.volume = this.volume;
+                }
+            } finally {
+                this.isApplyingAudio = false;
+            }
+            return true;
+        } catch (err) {
+            log("Native mute sync failed:", err);
+            return false;
+        } finally {
+            setTimeout(() => {
+                this.isSyncingNativeMute = false;
+            }, 80);
+        }
+    }
+
+    applyAudioToVideo(video, { syncNative = false } = {}) {
+        if (!video || this.isApplyingAudio) return;
+
+        const targetMuted = this.isMuted || this.volume === 0;
+        const canUnmute = this.hasUserActivation();
+
+        this.isApplyingAudio = true;
+        try {
+            if (video.volume !== this.volume) {
+                video.volume = this.volume;
+            }
+            if (targetMuted) {
+                if (!video.muted) video.muted = true;
+            } else if (canUnmute && video.muted) {
+                video.muted = false;
+            }
+        } finally {
+            this.isApplyingAudio = false;
+        }
+
+        if (syncNative && (targetMuted || canUnmute)) {
+            this.syncNativeMuteButton(video, targetMuted);
+        }
+
+        if (video === this.activeVideo) {
+            this.updateVolumeUI();
+        }
+    }
+
+    handleVideoVolumeChange(video) {
+        if (this.isApplyingAudio || this.isSyncingNativeMute) {
+            if (video === this.activeVideo) this.updateVolumeUI();
+            return;
+        }
+        if (video !== this.activeVideo) return;
+
+        const recentlyTriggeredByUser = (Date.now() - this.lastUserAudioActionAt) < 700;
+
+        if (recentlyTriggeredByUser) {
+            // User changed mute/volume via Instagram's native button or 'M' shortcut
+            const newMuted = video.muted || video.volume === 0;
+            this.isMuted = newMuted;
+            if (video.volume > 0) {
+                const rounded = Math.round(video.volume * 100) / 100;
+                this.volume = rounded;
+                this.lastNonZeroVolume = rounded;
+            }
+            this.persistVolume();
+            this.updateVolumeUI();
+            return;
+        }
+
+        // Instagram silently reset video.muted (common on SPA mount/re-render): restore user's preference
+        const targetMuted = this.isMuted || this.volume === 0;
+        const attempts = this.audioSyncAttempts.get(video) || 0;
+
+        if (!targetMuted && video.muted && this.hasUserActivation() && attempts < 6) {
+            this.audioSyncAttempts.set(video, attempts + 1);
+            this.applyAudioToVideo(video, { syncNative: true });
+            return;
+        }
+
+        if (Math.abs(video.volume - this.volume) > 0.01 && attempts < 6) {
+            this.audioSyncAttempts.set(video, attempts + 1);
+            this.applyAudioToVideo(video, { syncNative: false });
+            return;
+        }
+
+        this.updateVolumeUI();
+    }
+
+    setupAudioSyncListeners() {
+        // Track user clicks on Instagram's native mute button & first tab gesture for autoplay unmute
+        window.addEventListener('click', (e) => {
+            if (this.isSyncingNativeMute) return;
+            if (e.target instanceof Element && e.target.closest('.ig-reels-controller')) return;
+
+            if (this.isNativeMuteButtonElement(e.target)) {
+                this.lastUserAudioActionAt = Date.now();
+                return;
+            }
+
+            // First real user interaction on the tab: sync saved unmuted state if active video was held muted by autoplay policy
+            if (this.activeVideo && !this.isMuted && this.volume > 0 && this.activeVideo.muted) {
+                this.applyAudioToVideo(this.activeVideo, { syncNative: true });
+            }
+        }, true);
+
+        // Instagram's 'M' keyboard shortcut toggles audio
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+            if (e.key === 'm' || e.key === 'M') {
+                this.lastUserAudioActionAt = Date.now();
+            }
+        }, true);
+    }
+
     getEffectiveVolume() {
         if (this.activeVideo) {
             return this.activeVideo.muted ? 0 : Math.max(0, Math.min(1, this.activeVideo.volume));
         }
-        return this.volume;
+        return this.isMuted ? 0 : this.volume;
     }
 
-    setVolume(value, { unmute = true, persist = false } = {}) {
+    setVolume(value, { unmute = true, persist = false, syncNative = true } = {}) {
         const clamped = Math.max(0, Math.min(1, Math.round(value * 100) / 100));
         this.volume = clamped;
         if (clamped > 0) {
             this.lastNonZeroVolume = clamped;
         }
 
+        const shouldMute = clamped === 0 ? true : (unmute ? false : this.isMuted);
+        this.isMuted = shouldMute;
+
         if (this.activeVideo) {
-            this.activeVideo.volume = clamped;
-            if (clamped === 0) {
-                this.activeVideo.muted = true;
-            } else if (unmute) {
-                this.activeVideo.muted = false;
+            this.isApplyingAudio = true;
+            try {
+                this.activeVideo.volume = clamped;
+                this.activeVideo.muted = shouldMute;
+            } finally {
+                this.isApplyingAudio = false;
+            }
+
+            if (syncNative) {
+                this.syncNativeMuteButton(this.activeVideo, shouldMute);
             }
         }
 
@@ -999,7 +1223,10 @@ class ReelsController {
     }
 
     persistVolume() {
-        chrome.storage.local.set({ instagramReelsVolume: this.volume });
+        chrome.storage.local.set({
+            instagramReelsVolume: this.volume,
+            instagramReelsMuted: this.isMuted
+        });
     }
 
     updateVolumeUI() {
