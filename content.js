@@ -22,7 +22,7 @@ class ReelsController {
         this.audioSyncAttempts = new WeakMap();
         this.isDownloadHovered = false;
         this.isDownloadMenuOpen = false;
-        
+
         // Navigation Blocker State
         this.blockNav = true;
         this.navHideCompletely = false;
@@ -42,7 +42,7 @@ class ReelsController {
 
         this.init();
     }
-    
+
     async init() {
         log("Initializing...");
         const data = await chrome.storage.local.get([
@@ -158,7 +158,7 @@ class ReelsController {
         if (!el || !(el instanceof Element)) return null;
 
         const href = (el.getAttribute('href') || el.closest('a')?.getAttribute('href') || '').toLowerCase();
-        
+
         // Check href first for unambiguous navigation links
         if (href === '/' || href.endsWith('instagram.com/')) return 'home';
         if (href.startsWith('/reels') || href.includes('/reel/')) return 'reels';
@@ -290,7 +290,7 @@ class ReelsController {
             const navElements = parent.querySelectorAll(
                 'a[href="/"], a[href^="/reels"], a[href^="/explore"], a[href^="/direct"], a[href*="threads.net"], svg[aria-label]'
             );
-            
+
             let count = 0;
             for (const item of navElements) {
                 if (item.matches('a[href="/"], a[href^="/reels"], a[href^="/explore"], a[href^="/direct"], a[href*="threads.net"]')) {
@@ -522,7 +522,7 @@ class ReelsController {
             observer.observe(document.body, { childList: true, subtree: true });
         }
     }
-    
+
     startPeriodicCheck() {
         // Run frequently to ensure position stays updated during scrolling
         setInterval(() => this.checkForActiveVideo(), 200);
@@ -536,30 +536,30 @@ class ReelsController {
             }
         }, 200);
     }
-    
+
     checkForActiveVideo() {
         const videos = Array.from(document.querySelectorAll('video'));
         let bestVideo = null;
         let maxScore = 0;
-        
+
         for (const video of videos) {
             const rect = video.getBoundingClientRect();
-            
+
             const visibleWidth = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
             const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
             const visibleArea = visibleWidth * visibleHeight;
-            
+
             if (visibleArea > 0) {
                 const isPlaying = !video.paused && !video.ended && video.readyState > 2;
                 const score = visibleArea * (isPlaying ? 100 : 1);
-                
+
                 if (score > maxScore) {
                     maxScore = score;
                     bestVideo = video;
                 }
             }
         }
-        
+
         if (bestVideo && bestVideo !== this.activeVideo) {
             this.attachToVideo(bestVideo);
         } else if (this.activeVideo) {
@@ -574,17 +574,17 @@ class ReelsController {
             this.ui.style.display = 'none';
         }
     }
-    
+
     attachToVideo(video) {
         log("Attaching to new active video");
         this.activeVideo = video;
-        
+
         video.playbackRate = this.playbackSpeed;
         this.applyAudioToVideo(video, { syncNative: true });
-        
+
         if (!this.initializedVideos.has(video)) {
             this.initializedVideos.add(video);
-            
+
             video.addEventListener('loadedmetadata', () => {
                 this.updateTimeUI();
                 this.applyAudioToVideo(video, { syncNative: false });
@@ -593,7 +593,7 @@ class ReelsController {
             video.addEventListener('timeupdate', () => this.updateTimeUI());
             video.addEventListener('ratechange', () => {
                 if (video.playbackRate !== this.playbackSpeed && !this.isDragging) {
-                     video.playbackRate = this.playbackSpeed;
+                    video.playbackRate = this.playbackSpeed;
                 }
             });
             video.addEventListener('play', () => {
@@ -604,7 +604,7 @@ class ReelsController {
             video.addEventListener('pause', () => this.updateTimeUI());
             video.addEventListener('volumechange', () => this.handleVideoVolumeChange(video));
         }
-        
+
         this.ui.style.display = 'flex';
         this.updateUIPosition();
         this.updateSpeedUI();
@@ -612,18 +612,18 @@ class ReelsController {
         this.updateVolumeUI();
         this.resetFadeTimeout();
     }
-    
+
     updateUIPosition() {
         if (!this.ui || !this.activeVideo) return;
         const rect = this.activeVideo.getBoundingClientRect();
-        
+
         this.ui.style.position = 'fixed';
         this.ui.style.left = `${rect.left + (rect.width / 2)}px`;
         this.ui.style.top = `${rect.bottom - 75}px`;
         this.ui.style.transform = 'translateX(-50%)';
         this.ui.style.width = `${Math.min(rect.width * 0.92, 420)}px`;
     }
-    
+
     createUI() {
         this.ui = document.createElement('div');
         this.ui.className = 'ig-reels-controller';
@@ -701,9 +701,9 @@ class ReelsController {
                 </div>
             </div>
         `;
-        
+
         document.body.appendChild(this.ui);
-        
+
         // Speed controls
         this.ui.querySelectorAll('.ig-reels-speed-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -715,7 +715,7 @@ class ReelsController {
                 }
             });
         });
-        
+
         // Volume controls (mute toggle, hover popover, step buttons, drag bar, scroll wheel)
         const volumeControl = this.ui.querySelector('.ig-reels-volume-control');
         const muteBtn = this.ui.querySelector('.ig-reels-mute-btn');
@@ -848,7 +848,7 @@ class ReelsController {
             volumeBar.addEventListener('pointerup', stopVolumeDrag);
             volumeBar.addEventListener('pointercancel', stopVolumeDrag);
         }
-        
+
         // Download menu (Download Reel, Download Reel Cover, Download Metadata .txt)
         const downloadControl = this.ui.querySelector('.ig-reels-download-control');
         const downloadBtn = this.ui.querySelector('.ig-reels-download-btn');
@@ -917,18 +917,18 @@ class ReelsController {
 
         // Timeline seeking
         const timeline = this.ui.querySelector('.ig-reels-timeline-container');
-        
+
         const seek = (e) => {
             if (!this.activeVideo) return;
             const rect = timeline.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const percentage = Math.max(0, Math.min(1, x / rect.width));
-            
+
             if (isFinite(this.activeVideo.duration) && this.activeVideo.duration > 0) {
                 this.activeVideo.currentTime = percentage * this.activeVideo.duration;
             }
         };
-        
+
         timeline.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -937,7 +937,7 @@ class ReelsController {
             seek(e);
             this.resetFadeTimeout();
         });
-        
+
         timeline.addEventListener('pointermove', (e) => {
             if (this.isDragging) {
                 e.preventDefault();
@@ -946,7 +946,7 @@ class ReelsController {
                 this.resetFadeTimeout();
             }
         });
-        
+
         timeline.addEventListener('pointerup', (e) => {
             if (this.isDragging) {
                 e.preventDefault();
@@ -956,10 +956,10 @@ class ReelsController {
                 this.resetFadeTimeout();
             }
         });
-        
+
         this.ui.addEventListener('click', e => e.stopPropagation());
         this.ui.addEventListener('dblclick', e => e.stopPropagation());
-        
+
         this.fadeTimeout = null;
         document.addEventListener('mousemove', (e) => {
             if (this.ui && this.ui.style.display !== 'none') {
@@ -967,7 +967,7 @@ class ReelsController {
             }
         });
     }
-    
+
     resetFadeTimeout() {
         if (!this.ui) return;
         this.ui.classList.add('visible');
@@ -978,7 +978,7 @@ class ReelsController {
             }
         }, 2500);
     }
-    
+
     setSpeed(speed) {
         this.playbackSpeed = speed;
         if (this.activeVideo) {
@@ -988,7 +988,7 @@ class ReelsController {
         chrome.storage.local.set({ instagramReelsPlaybackSpeed: speed });
         log(`Playback speed set to ${speed}x`);
     }
-    
+
     updateSpeedUI() {
         if (!this.ui) return;
         this.ui.querySelectorAll('.ig-reels-speed-btn').forEach(btn => {
@@ -999,7 +999,7 @@ class ReelsController {
             }
         });
     }
-    
+
     hasUserActivation() {
         if (navigator.userActivation) {
             return !!navigator.userActivation.hasBeenActive;
@@ -1257,7 +1257,7 @@ class ReelsController {
         if (thumb) thumb.style.left = `${percent}%`;
         if (slider) slider.setAttribute('aria-valuenow', String(percent));
     }
-    
+
     getReelShortcode(video) {
         const pathMatch = window.location.pathname.match(/\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
         if (pathMatch) return pathMatch[1];
@@ -1987,26 +1987,26 @@ class ReelsController {
         }
         return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     }
-    
+
     updateTimeUI() {
         if (!this.ui || !this.activeVideo) return;
-        
+
         const currentTime = this.activeVideo.currentTime || 0;
         const duration = this.activeVideo.duration || 0;
-        
+
         const timeDisplay = this.ui.querySelector('.ig-reels-time-display');
         if (timeDisplay) {
             timeDisplay.textContent = `${this.formatTime(currentTime)} / ${this.formatTime(duration)}`;
         }
-        
+
         const percentage = (duration > 0) ? (currentTime / duration) * 100 : 0;
         const progress = this.ui.querySelector('.ig-reels-timeline-progress');
         const thumb = this.ui.querySelector('.ig-reels-timeline-thumb');
-        
+
         if (progress) progress.style.width = `${percentage}%`;
         if (thumb) thumb.style.left = `${percentage}%`;
     }
-    
+
     setupKeyboardShortcuts() {
         document.addEventListener('keydown', (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
