@@ -1,10 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Instagram Reels Playback Controller",
-  "version": "1.0.0",
-  "description": "Playback speed and timeline controls for Instagram Reels.",
-  "permissions": ["storage"],
+  "version": "1.2.0",
+  "description": "Playback speed, timeline, volume, thumbnail download, and focus navigation blocker for Instagram Reels.",
+  "permissions": ["storage", "downloads"],
   "host_permissions": ["https://*.instagram.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://*.instagram.com/*"],

@@ -4,61 +4,328 @@
     <meta charset="utf-8">
     <title>Reels Controller</title>
     <style>
+        :root {
+            color-scheme: dark;
+            --bg-base: #0b0b0e;
+            --bg-surface: #15151a;
+            --bg-surface-hover: #1e1e26;
+            --border-subtle: #272730;
+            --border-pink: rgba(225, 48, 108, 0.35);
+            --text-primary: #f5f5f7;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --pink-primary: #e1306c;
+            --pink-bright: #ff5c93;
+            --pink-soft: #ff94b8;
+            --pink-glow: rgba(225, 48, 108, 0.32);
+            --pink-tint: rgba(225, 48, 108, 0.14);
+            --pink-gradient: linear-gradient(135deg, #ff5c93 0%, #e1306c 55%, #c13584 100%);
+        }
+        * {
+            box-sizing: border-box;
+        }
         body {
-            width: 250px;
+            width: 276px;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             margin: 0;
-            padding: 15px;
-            background: #fff;
-            color: #262626;
+            padding: 16px;
+            background:
+                radial-gradient(circle at 85% -10%, rgba(225, 48, 108, 0.2), transparent 55%),
+                radial-gradient(circle at 10% 10%, rgba(193, 53, 132, 0.12), transparent 50%),
+                var(--bg-base);
+            color: var(--text-primary);
+            font-size: 13px;
+            border-top: 2px solid var(--pink-primary);
         }
-        h2 {
-            margin: 0 0 15px 0;
-            font-size: 15px;
-            text-align: center;
+        .header-title {
+            margin: 0 0 10px 0;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--pink-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
         }
-        .controls {
+        .speed-controls {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
+            gap: 8px;
         }
-        button {
+        .speed-btn {
             flex: 1;
-            margin: 0 4px;
             padding: 8px 0;
-            border: 1px solid #dbdbdb;
-            background: #fafafa;
-            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            border-radius: 8px;
             cursor: pointer;
             font-weight: 600;
             font-size: 13px;
-            transition: all 0.2s;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
         }
-        button:hover {
-            background: #efefef;
+        .speed-btn:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-pink);
+            color: #ffffff;
         }
-        button.active {
-            background: #0095f6;
-            color: white;
-            border-color: #0095f6;
+        .speed-btn.active {
+            background: var(--pink-gradient);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 3px 12px var(--pink-glow);
+        }
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border-subtle) 20%, var(--border-subtle) 80%, transparent);
+            margin: 14px 0;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .badge.active {
+            background: var(--pink-tint);
+            color: var(--pink-bright);
+            border: 1px solid rgba(255, 92, 147, 0.35);
+            box-shadow: 0 0 10px rgba(225, 48, 108, 0.18);
+        }
+        .badge.inactive {
+            background: var(--bg-surface);
+            color: var(--text-muted);
+            border: 1px solid var(--border-subtle);
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+        }
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .toggle-title {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        .toggle-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        /* Switch styles */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2e2e38;
+            border: 1px solid #3c3c48;
+            transition: all 0.25s ease;
+            border-radius: 22px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: #e4e4e7;
+            transition: all 0.25s ease;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+        }
+        input:checked + .slider {
+            background: var(--pink-gradient);
+            border-color: transparent;
+            box-shadow: 0 0 10px var(--pink-glow);
+        }
+        input:checked + .slider:before {
+            background-color: #ffffff;
+            transform: translateX(18px);
+        }
+        /* Collapsible section */
+        .collapsible-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 2px 4px 2px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--pink-bright);
+            transition: color 0.2s ease;
+        }
+        .collapsible-trigger:hover {
+            color: var(--pink-soft);
+        }
+        .chevron {
+            font-size: 10px;
+            transition: transform 0.2s ease;
+        }
+        .chevron.open {
+            transform: rotate(180deg);
+        }
+        .collapsible-content {
+            display: none;
+            background: var(--bg-surface);
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 6px;
+            border: 1px solid var(--border-subtle);
+        }
+        .collapsible-content.open {
+            display: block;
+        }
+        .quick-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .quick-link {
+            font-size: 11px;
+            color: var(--pink-soft);
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.15s ease;
+        }
+        .quick-link:hover {
+            color: var(--pink-bright);
+            text-decoration: underline;
+        }
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+            color: #d4d4d8;
+            transition: color 0.15s ease;
+        }
+        .checkbox-item:hover {
+            color: #ffffff;
+        }
+        .checkbox-item input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: var(--pink-primary);
+            margin: 0;
+            width: 14px;
+            height: 14px;
+        }
+        .sub-option-row {
+            margin-top: 10px;
+            padding: 8px 10px 4px 2px;
         }
         .footer {
-            font-size: 12px;
-            color: #8e8e8e;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 11px;
+            color: var(--text-muted);
             text-align: center;
+            letter-spacing: 0.2px;
         }
     </style>
 </head>
 <body>
-    <h2>Reels Playback Speed</h2>
-    <div class="controls">
-        <button data-speed="1">1×</button>
-        <button data-speed="1.5">1.5×</button>
-        <button data-speed="2">2×</button>
+    <div class="header-title">Reels Playback Speed</div>
+    <div class="speed-controls">
+        <button class="speed-btn" data-speed="1">1×</button>
+        <button class="speed-btn" data-speed="1.5">1.5×</button>
+        <button class="speed-btn" data-speed="2">2×</button>
     </div>
+
+    <div class="divider"></div>
+
+    <div class="section-header">
+        <div class="header-title" style="margin: 0;">Navigation Blocker</div>
+        <span class="badge active" id="navBadge">BLOCKED</span>
+    </div>
+
+    <div class="toggle-row">
+        <div class="toggle-info">
+            <span class="toggle-title">Block Navigation</span>
+            <span class="toggle-desc">Home, Reels, Search, Profile, etc.</span>
+        </div>
+        <label class="switch">
+            <input type="checkbox" id="blockNavToggle" checked>
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="sub-option-row">
+        <label class="checkbox-item" style="font-size: 12px; font-weight: 500;">
+            <input type="checkbox" id="hideCompletelyToggle">
+            <span>Hide buttons instead of dimming</span>
+        </label>
+    </div>
+
+    <div class="collapsible-trigger" id="customTrigger">
+        <span>Customize blocked buttons</span>
+        <span class="chevron" id="chevron">▼</span>
+    </div>
+
+    <div class="collapsible-content" id="customContent">
+        <div class="quick-actions">
+            <span class="quick-link" id="selectAllBtn">Select All</span>
+            <span class="quick-link" id="unselectAllBtn">Clear All</span>
+        </div>
+        <div class="checkbox-group">
+            <label class="checkbox-item"><input type="checkbox" data-nav="home" checked> <span>🏠 Home</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="reels" checked> <span>🎞️ Reels</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="search" checked> <span>🔍 Search</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="explore" checked> <span>🧭 Explore</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="notifications" checked> <span>🔔 Alerts</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="profile" checked> <span>👤 Profile</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="messages" checked> <span>💬 Direct</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="create" checked> <span>➕ Create</span></label>
+            <label class="checkbox-item"><input type="checkbox" data-nav="more" checked> <span>⚙️ More</span></label>
+        </div>
+    </div>
+
     <div class="footer">
-        ✓ Remembers your last selection
+        ✓ Focus Mode: Unclickable navigation
     </div>
+
     <script src="popup.js"></script>
 </body>
 </html>

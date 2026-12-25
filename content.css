@@ -3,21 +3,23 @@
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  width: 90%;
-  max-width: 400px;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 12px;
-  padding: 10px 15px;
+  width: 92%;
+  max-width: 420px;
+  background: rgba(14, 12, 18, 0.78);
+  border: 1px solid rgba(255, 92, 147, 0.25);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(225, 48, 108, 0.14);
+  border-radius: 14px;
+  padding: 9px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   z-index: 999999;
-  color: white;
+  color: #f5f5f7;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
   height: max-content;
   min-height: unset;
   box-sizing: border-box;
@@ -32,6 +34,236 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+}
+
+.ig-reels-right-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Download dropdown menu (centered between speed and right controls) */
+.ig-reels-download-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ig-reels-download-menu-wrap {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  padding-bottom: 10px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  z-index: 1000000;
+}
+
+.ig-reels-download-control.open .ig-reels-download-menu-wrap,
+.ig-reels-download-control:hover .ig-reels-download-menu-wrap {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ig-reels-download-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 196px;
+  padding: 6px;
+  background: rgba(14, 12, 18, 0.94);
+  border: 1px solid rgba(255, 92, 147, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(225, 48, 108, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+.ig-reels-download-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #f5f5f7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ig-reels-download-option svg {
+  color: #ff94b8;
+  flex-shrink: 0;
+}
+
+.ig-reels-download-option:hover {
+  background: rgba(225, 48, 108, 0.24);
+  border-color: rgba(255, 92, 147, 0.38);
+  color: #ffffff;
+}
+
+.ig-reels-download-option:hover svg {
+  color: #ffffff;
+}
+
+/* Volume bar + numeric readout + hover popover */
+.ig-reels-volume-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ig-reels-mute-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ig-reels-mute-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ig-reels-volume-percent {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ff94b8;
+  min-width: 28px;
+  text-align: right;
+  line-height: 1;
+}
+
+/* Invisible hover bridge keeps popover open while moving cursor upward */
+.ig-reels-volume-popover-wrap {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  padding-bottom: 10px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  z-index: 1000000;
+}
+
+.ig-reels-volume-control.open .ig-reels-volume-popover-wrap,
+.ig-reels-volume-control:hover .ig-reels-volume-popover-wrap,
+.ig-reels-volume-control:focus-within .ig-reels-volume-popover-wrap {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ig-reels-volume-popover {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: rgba(14, 12, 18, 0.92);
+  border: 1px solid rgba(255, 92, 147, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(225, 48, 108, 0.2);
+  backdrop-filter: blur(12px);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.ig-reels-volume-value {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff94b8;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.2px;
+  min-width: 31px;
+  text-align: right;
+}
+
+.ig-reels-volume-step-btn {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  color: #f5f5f7;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.ig-reels-volume-step-btn:hover {
+  background: rgba(225, 48, 108, 0.32);
+  border-color: rgba(255, 92, 147, 0.55);
+  color: #ffffff;
+}
+
+.ig-reels-volume-bar-container {
+  width: 96px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+
+.ig-reels-volume-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  position: relative;
+  pointer-events: none;
+}
+
+.ig-reels-volume-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #c13584 0%, #e1306c 55%, #ff85b3 100%);
+  border-radius: 999px;
+}
+
+.ig-reels-volume-thumb {
+  width: 13px;
+  height: 13px;
+  background: #ffffff;
+  border-radius: 50%;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px rgba(225, 48, 108, 0.65), 0 1px 4px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
 }
 
 .ig-reels-speed-controls {
@@ -40,29 +272,61 @@
 }
 
 .ig-reels-speed-btn {
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  color: white;
-  padding: 4px 8px;
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  padding: 4px 7px;
+  border-radius: 7px;
   cursor: pointer;
   font-size: 12px;
-  font-weight: bold;
-  transition: background 0.2s;
+  font-weight: 600;
+  transition: all 0.2s ease;
 }
 
 .ig-reels-speed-btn:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(225, 48, 108, 0.28);
+  border-color: rgba(255, 92, 147, 0.45);
+  color: #ffffff;
 }
 
 .ig-reels-speed-btn.active {
-  background: #0095f6;
+  background: linear-gradient(135deg, #ff5c93 0%, #e1306c 55%, #c13584 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(225, 48, 108, 0.45);
+}
+
+.ig-reels-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  line-height: 1;
+  color: #f5f5f7;
+  flex-shrink: 0;
+}
+
+.ig-reels-download-btn.is-busy {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.ig-reels-download-btn.success {
+  background: linear-gradient(135deg, #ff5c93 0%, #e1306c 55%, #c13584 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(225, 48, 108, 0.45);
 }
 
 .ig-reels-time-display {
   font-size: 12px;
+  color: #f4d6e3;
   font-variant-numeric: tabular-nums;
   user-select: none;
+  white-space: nowrap;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  line-height: 1;
 }
 
 .ig-reels-timeline-container {
@@ -77,7 +341,7 @@
 .ig-reels-timeline-track {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 2px;
   position: relative;
   pointer-events: none;
@@ -85,7 +349,7 @@
 
 .ig-reels-timeline-progress {
   height: 100%;
-  background: #0095f6;
+  background: linear-gradient(90deg, #ff85b3 0%, #e1306c 60%, #c13584 100%);
   border-radius: 2px;
   width: 0%;
 }
@@ -93,13 +357,13 @@
 .ig-reels-timeline-thumb {
   width: 12px;
   height: 12px;
-  background: white;
+  background: #ffffff;
   border-radius: 50%;
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
   left: 0%;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  box-shadow: 0 0 0 2px rgba(225, 48, 108, 0.6), 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 /* ==========================================================================
@@ -155,14 +419,14 @@ body.ig-nav-hide-completely [data-ig-nav-slot="true"][data-ig-nav-blocked="true"
   top: 24px;
   left: 50%;
   transform: translateX(-50%) translateY(-10px);
-  background: rgba(18, 18, 18, 0.95);
-  color: #ffffff;
+  background: rgba(16, 12, 18, 0.94);
+  color: #fce7f0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 13px;
   font-weight: 500;
   padding: 8px 16px;
   border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(225, 48, 108, 0.45), 0 0 16px rgba(225, 48, 108, 0.22);
   z-index: 2147483647;
   pointer-events: none;
   opacity: 0;
